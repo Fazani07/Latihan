@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaMonitor - Sistem Monitoring Kualitas Air IoT</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e3f2fd 0%, #f1f8e9 100%);
+            min-height: 100vh;
+        }
+
+        /* Login Page */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1976d2 0%, #388e3c 100%);
+        }
+
+        .login-card {
+            background: white;
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            color: #1976d2;
+            margin-bottom: 1rem;
+            font-weight: bold;
+        }
+
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            position: relative;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #1976d2;
+            box-shadow: 0 0 10px rgba(25,118,210,0.2);
+        }
+
+        .role-selector {
+            display: flex;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .role-option {
+            flex: 1;
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .role-option.active {
+            border-color: #1976d2;
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .login-btn {
+            background: linear-gradient(135deg, #1976d2, #388e3c);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Main Container */
+        .container {
+            display: none;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .container.active {
+            display: block;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            padding: 1.5rem 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            font-size: 1.8rem;
+            color: #1976d2;
+            font-weight: bold;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logout-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: #d32f2f;
+        }
+
+        /* Navigation */
+        .nav-tabs {
+            background: white;
+            border-radius: 15px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .nav-list {
+            display: flex;
+            gap: 1rem;
+            list-style: none;
+            flex-wrap: wrap;
+        }
+
+        .nav-item {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 1rem 1.5rem;
+            background: #f5f5f5;
+            color: #666;
+            text-decoration: none;
+            border-radius: 10px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link.active,
+        .nav-link:hover {
+            background: linear-gradient(135deg, #1976d2, #388e3c);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* Dashboard Content */
+        .dashboard-content {
+            display: none;
+        }
+
+        .dashboard-content.active {
+            display: block;
+        }
+
+        /* Cards Grid */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        .ph-icon { background: #ff9800; }
+        .temp-icon { background: #f44336; }
+        .turbidity-icon { background: #9c27b0; }
+        .oxygen-icon { background: #2196f3; }
+
+        .card-title {
+            font-size: 1.2rem;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .card-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #1976d2;
+            margin: 1rem 0;
+        }
+
+        .card-status {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .status-normal {
+            background: #e8f5e8;
+            color: #388e3c;
+        }
+
+        .status-warning {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .status-danger {
+            background: #ffebee;
+            color: #f44336;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .chart-title {
+            font-size: 1.4rem;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .chart-btn {
+            padding: 0.5rem 1rem;
+            border: 2px solid #1976d2;
+            background: white;
+            color: #1976d2;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .chart-btn.active {
+            background: #1976d2;
+            color: white;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #f44336;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.warning {
+            background: #ff9800;
+        }
+
+        .notification.success {
+            background: #4caf50;
+        }
+
+        /* Admin Sections */
+        .admin-section {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            color: #333;
+            margin-bottom: 2rem;
+            font-weight: 600;
+        }
+
+        /* Table */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .data-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .status-online {
+            color: #4caf50;
+            font-weight: bold;
+        }
+
+        .status-offline {
+            color: #f44336;
+            font-weight: bold;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            margin: 0.2rem;
+        }
+
+        .btn-primary {
+            background: #1976d2;
+            color: white;
+        }
+
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #ff9800;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        /* Forms */
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #1976d2;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+
+            .nav-list {
+                flex-direction: column;
+            }
+
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .chart-controls {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #1976d2;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Page -->
+    <div id="loginPage" class="login-container">
+        <div class="login-card">
+            <div class="logo">🌊 AquaMonitor</div>
+            <h2 style="color: #666; margin-bottom: 2rem;">Sistem Monitoring Kualitas Air IoT</h2>
+            
+            <form class="login-form" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <input type="text" class="form-input" placeholder="Username" required>
+                </div>
+                
+                <div class="form-group">
+                    <input type="password" class="form-input" placeholder="Password" required>
+                </div>
+                
+                <div class="role-selector">
+                    <div class="role-option active" onclick="selectRole('user')">
+                        👤 User
+                    </div>
+                    <div class="role-option" onclick="selectRole('admin')">
+                        🛡️ Admin
+                    </div>
+                </div>
+                
+                <button type="submit" class="login-btn">Masuk</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="mainApp" class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-title">
+                🌊 AquaMonitor Dashboard
+            </div>
+            <div class="user-info">
+                <span id="currentUser">Loading...</span>
+                <button class="logout-btn" onclick="logout()">Keluar</button>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="nav-tabs">
+            <ul class="nav-list">
+                <li class="nav-item">
+                    <a href="#" class="nav-link active" onclick="showContent('dashboard')">📊 Dashboard</a>
+                </li>
+                <li class="nav-item" id="chartNav">
+                    <a href="#" class="nav-link" onclick="showContent('charts')">📈 Grafik</a>
+                </li>
+                <li class="nav-item" id="sensorNav" style="display: none;">
+                    <a href="#" class="nav-link" onclick="showContent('sensors')">🔧 Sensor</a>
+                </li>
+                <li class="nav-item" id="reportNav" style="display: none;">
+                    <a href="#" class="nav-link" onclick="showContent('reports')">📋 Laporan</a>
+                </li>
+                <li class="nav-item" id="settingsNav" style="display: none;">
+                    <a href="#" class="nav-link" onclick="showContent('settings')">⚙️ Pengaturan</a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Dashboard Content -->
+        <div id="dashboard" class="dashboard-content active">
+            <div class="cards-grid">
+                <!-- pH Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon ph-icon">⚗️</div>
+                        <div class="card-title">pH Level</div>
+                    </div>
+                    <div class="card-value" id="phValue">7.2</div>
+                    <div class="card-status status-normal" id="phStatus">Normal</div>
+                </div>
+
+                <!-- Temperature Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon temp-icon">🌡️</div>
+                        <div class="card-title">Suhu</div>
+                    </div>
+                    <div class="card-value" id="tempValue">24°C</div>
+                    <div class="card-status status-normal" id="tempStatus">Normal</div>
+                </div>
+
+                <!-- Turbidity Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon turbidity-icon">💧</div>
+                        <div class="card-title">Kekeruhan</div>
+                    </div>
+                    <div class="card-value" id="turbidityValue">2.1 NTU</div>
+                    <div class="card-status status-normal" id="turbidityStatus">Normal</div>
+                </div>
+
+                <!-- Dissolved Oxygen Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon oxygen-icon">💨</div>
+                        <div class="card-title">Oksigen Terlarut</div>
+                    </div>
+                    <div class="card-value" id="oxygenValue">8.5 mg/L</div>
+                    <div class="card-status status-normal" id="oxygenStatus">Normal</div>
+                </div>
+            </div>
+
+            <!-- Quick Chart -->
+            <div class="chart-container">
+                <div class="chart-header">
+                    <div class="chart-title">Tren Kualitas Air (24 Jam Terakhir)</div>
+                </div>
+                <canvas id="quickChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- Charts Content -->
+        <div id="charts" class="dashboard-content">
+            <div class="chart-container">
+                <div class="chart-header">
+                    <div class="chart-title">Grafik Detail Kualitas Air</div>
+                    <div class="chart-controls">
+                        <button class="chart-btn active" onclick="changeTimeframe('24h')">24 Jam</button>
+                        <button class="chart-btn" onclick="changeTimeframe('7d')">7 Hari</button>
+                        <button class="chart-btn" onclick="changeTimeframe('30d')">30 Hari</button>
+                    </div>
+                </div>
+                <canvas id="detailChart" width="400" height="300"></canvas>
+            </div>
+
+            <!-- Individual Parameter Charts -->
+            <div class="cards-grid">
+                <div class="card">
+                    <h3>pH Level</h3>
+                    <canvas id="phChart" width="400" height="200"></canvas>
+                </div>
+                <div class="card">
+                    <h3>Suhu</h3>
+                    <canvas id="temperatureChart" width="400" height="200"></canvas>
+                </div>
+                <div class="card">
+                    <h3>Kekeruhan</h3>
+                    <canvas id="turbidityChart" width="400" height="200"></canvas>
+                </div>
+                <div class="card">
+                    <h3>Oksigen Terlarut</h3>
+                    <canvas id="oxygenChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sensor Management (Admin Only) -->
+        <div id="sensors" class="dashboard-content">
+            <div class="admin-section">
+                <div class="section-title">Manajemen Sensor</div>
+                
+                <div class="form-row">
+                    <div>
+                        <label class="form-label">Nama Sensor</label>
+                        <input type="text" class="form-control" id="sensorName" placeholder="Masukkan nama sensor">
+                    </div>
+                    <div>
+                        <label class="form-label">Tipe Sensor</label>
+                        <select class="form-control" id="sensorType">
+                            <option value="ph">pH Sensor</option>
+                            <option value="temperature">Temperature Sensor</option>
+                            <option value="turbidity">Turbidity Sensor</option>
+                            <option value="oxygen">Dissolved Oxygen Sensor</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Lokasi</label>
+                        <input type="text" class="form-control" id="sensorLocation" placeholder="Lokasi sensor">
+                    </div>
+                </div>
+                
+                <button class="btn btn-primary" onclick="addSensor()">Tambah Sensor</button>
+                
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nama</th>
+                            <th>Tipe</th>
+                            <th>Lokasi</th>
+                            <th>Status</th>
+                            <th>Terakhir Update</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sensorTableBody">
+                        <tr>
+                            <td>S001</td>
+                            <td>pH Sensor Utama</td>
+                            <td>pH</td>
+                            <td>Pool A</td>
+                            <td class="status-online">Online</td>
+                            <td>2 menit yang lalu</td>
+                            <td>
+                                <button class="btn btn-warning" onclick="editSensor('S001')">Edit</button>
+                                <button class="btn btn-danger" onclick="deleteSensor('S001')">Hapus</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>S002</td>
+                            <td>Temperature Sensor</td>
+                            <td>Temperature</td>
+                            <td>Pool A</td>
+                            <td class="status-online">Online</td>
+                            <td>1 menit yang lalu</td>
+                            <td>
+                                <button class="btn btn-warning" onclick="editSensor('S002')">Edit</button>
+                                <button class="btn btn-danger" onclick="deleteSensor('S002')">Hapus</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>S003</td>
+                            <td>Turbidity Sensor</td>
+                            <td>Turbidity</td>
+                            <td>Pool B</td>
+                            <td class="status-offline">Offline</td>
+                            <td>30 menit yang lalu</td>
+                            <td>
+                                <button class="btn btn-warning" onclick="editSensor('S003')">Edit</button>
+                                <button class="btn btn-danger" onclick="deleteSensor('S003')">Hapus</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Reports (Admin Only) -->
+        <div id="reports" class="dashboard-content">
+            <div class="admin-section">
+                <div class="section-title">Laporan Data Kualitas Air</div>
+                
+                <div class="form-row">
+                    <div>
+                        <label class="form-label">Tanggal Mulai</label>
+                        <input type="date" class="form-control" id="startDate">
+                    </div>
+                    <div>
+                        <label class="form-label">Tanggal Akhir</label>
+                        <input type="date" class="form-control" id="endDate">
+                    </div>
+                    <div>
+                        <label class="form-label">Parameter</label>
+                        <select class="form-control" id="reportParameter">
+                            <option value="all">Semua Parameter</option>
+                            <option value="ph">pH Level</option>
+                            <option value="temperature">Suhu</option>
+                            <option value="turbidity">Kekeruhan</option>
+                            <option value="oxygen">Oksigen Terlarut</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 1rem;">
+                    <button class="btn btn-success" onclick="exportPDF()">📄 Ekspor PDF</button>
+                    <button class="btn btn-primary" onclick="exportExcel()">📊 Ekspor Excel</button>
+                    <button class="btn btn-warning" onclick="previewReport()">👁️ Preview</button>
+                </div>
+                
+                <div id="reportPreview" style="margin-top: 2rem; display: none;">
+                    <h3>Preview Laporan</h3>
+                    <div class="chart-container">
+                        <canvas id="reportChart" width="400" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings (Admin Only) -->
+        <div id="settings" class="dashboard-content">
+            <div class="admin-section">
+                <div class="section-title">Pengaturan Notifikasi</div>
+                
+                <div class="form-row">
+                    <div>
+                        <label class="form-label">pH Minimum</label>
+                        <input type="number" class="form-control" id="phMin" value="6.5" step="0.1">
+                    </div>
+                    <div>
+                        <label class="form-label">pH Maksimum</label>
+                        <input type="number" class="form-control" id="phMax" value="8.5" step="0.1">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div>
+                        <label class="form-label">Suhu Minimum (°C)</label>
+                        <input type="number" class="form-control" id="tempMin" value="20" step="0.1">
+                    </div>
+                    <div>
+                        <label class="form-label">Suhu Maksimum (°C)</label>
+                        <input type="number" class="form-control" id="tempMax" value="30" step="0.1">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div>
+                        <label class="form-label">Kekeruhan Maksimum (NTU)</label>
+                        <input type="number" class="form-control" id="turbidityMax" value="5" step="0.1">
+                    </div>
+                    <div>
+                        <label class="form-label">Oksigen Minimum (mg/L)</label>
+                        <input type="number" class="form-control" id="oxygenMin" value="6" step="0.1">
+                    </div>
+                </div>
+                
+                <div style="margin-top: 2rem;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem;">
+                        <input type="checkbox" id="notificationEnabled" checked>
+                        Aktifkan Notifikasi
+                    </label>
+                </div>
+                
+                <button class="btn btn-success" onclick="saveSettings()" style="margin-top: 1rem;">Simpan Pengaturan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification">
+        <span id="notificationText"></span>
+    </div>
+
+    <script>
+        // Global variables
+        let currentUser = '';
+        let userRole = '';
+        let charts = {};
+        let sensorData = {
+            ph: [7.2, 7.1, 7.3, 7.0, 7.2, 7.4, 7.1],
+            temperature: [24, 23.5, 24.2, 24.8, 24.1, 23.9, 24.3],
+            turbidity: [2.1, 2.3, 1.9, 2.4, 2.0, 2.2, 2.1],
+            oxygen: [8.5, 8.3, 8.7, 8.2, 8.6, 8.4, 8.5]
+        };
+        let timeLabels = ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '23:59'];
+
+        // Settings
+        let settings = {
+            phMin: 6.5,
+            phMax: 8.5,
+            tempMin: 20,
+            tempMax: 30,
+            turbidityMax: 5,
+            oxygenMin: 6,
+            notificationEnabled: true
+        };
+
+        // Login functionality
+        let selectedRole = 'user';
+
+        function selectRole(role) {
+            selectedRole = role;
+            document.querySelectorAll('.role-option').forEach(opt => opt.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const username = event.target.querySelector('input[type="text"]').value;
+            
+            currentUser = username;
+            userRole = selecte
+        }
